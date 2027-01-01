@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A music box of 2026</title>
+<meta name="description" content="A year of GitHub contributions punched into the paper strip of a hand-cranked music box. Turn the handle to hear it, then print the strip for a real one.">
+<meta name="theme-color" content="#9cc0b0">
+<meta property="og:title" content="A music box of 2026">
+<meta property="og:description" content="A year of GitHub contributions punched into the paper strip of a hand-cranked music box.">
+<meta property="og:image" content="https://phluaan.github.io/music-box-2026/docs/cover.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#crank">Skip to the handle</a>
+
+<header class="top">
+  <h1>A music box of <span id="title-year">2026</span></h1>
+  <p id="intro"></p>
+</header>
+
+<main>
+  <section class="machine" aria-label="The music box">
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <div class="front" id="front">
+      <div class="plate">
+        <p class="plate-date" id="plate-date"></p>
+        <p class="plate-count" id="plate-count"></p>
+        <p class="plate-note" id="plate-note"></p>
+      </div>
+      <div class="drive">
+        <svg id="crank" class="crank" viewBox="-110 -110 220 220" role="slider" tabindex="0"
+             aria-label="Handle. Arrow keys turn it day by day, space plays or pauses."
+             aria-orientation="horizontal" aria-valuemin="1" aria-valuemax="365" aria-valuenow="1">
+          <defs>
+            <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f3dc9a"/><stop offset=".45" stop-color="#c99f47"/><stop offset="1" stop-color="#84601d"/>
+            </linearGradient>
+            <radialGradient id="knob" cx=".35" cy=".3" r=".8">
+              <stop offset="0" stop-color="#d8503f"/><stop offset=".6" stop-color="#a72a22"/><stop offset="1" stop-color="#5f130f"/>
+            </radialGradient>
+          </defs>
+          <circle r="104" fill="transparent"/>
+          <circle class="crank-track" r="76"/>
+          <path class="crank-way" d="M46 -86 A97 97 0 0 1 86 -46 M86 -65 L86 -46 L67 -57"/>
+          <circle r="33" cy="3" fill="#1d0f07" opacity=".45"/>
+          <circle r="31" fill="url(#brass)" stroke="#6b4c16" stroke-width="1.5"/>
+          <g id="crank-arm">
+            <path d="M-9 0 L-7 -76 A7 7 0 0 1 7 -76 L9 0 Z" fill="url(#brass)" stroke="#6b4c16" stroke-width="1.5"/>
+            <circle r="13" fill="url(#brass)" stroke="#6b4c16" stroke-width="1.5"/>
+            <path d="M-8 0 H8" stroke="#6b4c16" stroke-width="3"/>
+            <circle cy="-72" cx="2" r="23" fill="#1d0f07" opacity=".35"/>
+            <circle cy="-76" r="23" fill="url(#knob)"/>
+          </g>
+        </svg>
+        <div class="buttons">
+          <button type="button" id="play" class="brass-button">Play the year</button>
+          <button type="button" id="rewind" class="plain-button">Back to 1 January</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="whole" aria-label="Position and settings">
+    <div class="overview">
+      <canvas id="overview" aria-hidden="true"></canvas>
+      <input type="range" id="seek" min="0" max="364" step="1" value="0" aria-label="Jump to a day">
+    </div>
+    <div class="settings">
+      <label class="speed"><span>Speed</span>
+        <input type="range" id="speed" min="12" max="26" step="1" value="18">
+        <output id="speed-out" for="speed"></output></label>
+      <label class="check"><input type="checkbox" id="ticks" checked> Gear click for each day</label>
+      <fieldset class="comb"><legend>Comb</legend>
+        <label><input type="radio" name="comb" value="30" checked> 30 notes</label>
+        <label><input type="radio" name="comb" value="15"> 15 notes</label>
+      </fieldset>
+    </div>
+    <p class="visually-hidden" role="status" id="said"></p>
+    <noscript><p>The music box needs JavaScript to run.</p></noscript>
+  </section>
+
+  <section class="reading">
+    <h2>How a year becomes a strip</h2>
+    <div class="columns">
+      <div>
+        <p>A day is one square of paper, 6 mm long. A day without contributions is a blank square, and it takes as long to pass as any other.</p>
+        <p>The number of holes is the square root of the day's count, rounded up. Four holes fit in a square. When a day needs more, it takes more squares, which is why the busiest days are also the widest.</p>
+        <p>Each week has a chord, which changes on Mondays and on the first of a month. Monday to Sunday aim for the seven white keys from C5 to B5, then settle on the nearest note of that chord. Five holes or more become a run across the comb. The last active day always lands on C.</p>
+      </div>
+      <div class="samples" id="samples"></div>
+    </div>
+    <details>
+      <summary>Read the year as numbers</summary>
+      <p id="facts"></p>
+      <div class="scroll"><table id="months"><thead><tr><th scope="col">Month</th><th scope="col">Contributions</th><th scope="col">Active days</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="reading">
+    <h2>Take it with you</h2>
+    <ul class="takeaway">
+      <li>
+        <div><h3>Strip to punch by hand</h3><p>A PDF at true size for a DIY paper-strip music box, with a test strip to check your box first. Print at 100 percent on thick paper.</p></div>
+        <div class="act"><label>Paper <select id="paper"><option value="a4">A4</option><option value="letter">Letter</option></select></label><button type="button" data-get="pdf">Download PDF</button></div>
+      </li>
+      <li>
+        <div><h3>Strip for a laser cutter</h3><p id="svg-note"></p></div>
+        <div class="act"><button type="button" data-get="svg">Download SVG</button></div>
+      </li>
+      <li>
+        <div><h3>Recording</h3><p id="wav-note"></p></div>
+        <div class="act"><button type="button" data-get="wav">Download WAV</button></div>
+      </li>
+      <li>
+        <div><h3>Score</h3><p>One track in 7/8, a bar for each plain week, for any music program.</p></div>
+        <div class="act"><button type="button" data-get="mid">Download MIDI</button></div>
+      </li>
+    </ul>
+    <p id="get-status" role="status"></p>
+  </section>
+
+  <section class="reading">
+    <h2>Play your own year</h2>
+    <div class="columns">
+      <div>
+        <p>A web page is not allowed to read GitHub's contribution calendar directly, so fetch yours with the script in the repository:</p>
+        <pre><code>node scripts/fetch-year.mjs your-name 2026</code></pre>
+        <p>Then choose the file it writes. Plain lines such as <code>2026-03-08,9</code> work too, so the year can come from anything you count by day. Nothing leaves your browser.</p>
+      </div>
+      <form id="own" novalidate>
+        <label for="own-file">Choose a file</label>
+        <input type="file" id="own-file" accept=".json,.csv,.txt,application/json,text/csv,text/plain">
+        <label for="own-text">Or paste it here</label>
+        <textarea id="own-text" rows="6" spellcheck="false" placeholder="2026-03-08,9"></textarea>
+        <p id="own-error" role="alert"></p>
+        <div class="row"><button type="submit">Punch this year</button>
+        <button type="button" id="own-reset" hidden>Go back to phluaan's 2026</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Counts come from the GitHub calendar of <a href="https://github.com/phluaan">phluaan</a>, read while signed in on 1 January 2027. Visitors to that profile see 236 contributions. The other 1,615 were made in private repositories and appear here only as a number per day.</p>
+  <p><a href="https://github.com/phluaan/music-box-2026">Source code and notes on the strip measurements</a></p>
+</footer>
+
+<script src="js/boxes.js"></script>
+<script src="js/year.js"></script>
+<script src="js/mapping.js"></script>
+<script src="js/synth.js"></script>
+<script src="js/files.js"></script>
+<script src="js/print.js"></script>
+<script src="data/phluaan-2026.js"></script>
+<script src="js/player.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

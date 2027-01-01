@@ -1,0 +1,13 @@
+{
+  "name": "music-box-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A year of GitHub contributions as a hand-cranked music box strip",
+  "license": "MIT",
+  "author": "Luan Do",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 8000"
+  },
+  "engines": { "node": ">=18" }
+}
