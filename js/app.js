@@ -15,6 +15,9 @@
   let speed = 18;
   let shownDay = -1;
   let frame = 0;
+  let ending = '';
+  let whole = false; // true when the year came from a file, so private days can be in it
+  let mine = false; // true once the listener has put in a year of their own
 
   const plural = (n, word) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
 
@@ -46,6 +49,7 @@
       $('crank').setAttribute('aria-valuetext', `${w.date}, ${w.count}`);
       MB.drawOverview($('overview'), strip, mm);
     }
+    if (ending) { $('plate-note').textContent = ending; ending = ''; }
     const time = performance.now();
     if (calm.matches) {
       // Hold the paper still for a week at a time and move the mark instead.
@@ -159,7 +163,7 @@
       mm = Math.min(strip.length, playhead());
       const heard = player.now - (player.ctx.outputLatency || 0);
       while (queue.length && queue[0][0] <= heard) stage.hit(queue.shift()[1], now);
-      if (mm >= strip.length) { stop(); say('End of the year.'); }
+      if (mm >= strip.length) { stop(); ended(); }
     } else if (mode === 'drive') {
       const dt = Math.min(0.05, (now - driveLast) / 1000); driveLast = now;
       const pace = Math.max(speed, (driveTo - mm) * 2.5);
@@ -168,6 +172,16 @@
     }
     show();
     if (mode === 'play' || mode === 'drive' || stage.ringing(now)) run();
+  }
+
+  /** The song is over, so this is the moment to offer the listener their own. */
+  function ended() {
+    say(mine ? 'End of the year.' : 'End of the year. You can hear your own with the button next to the handle.');
+    if (mine) return;
+    ending = 'What does yours sound like?';
+    $('yours').classList.remove('call');
+    void $('yours').offsetWidth;
+    $('yours').classList.add('call');
   }
 
   function jump(to) {
@@ -303,15 +317,121 @@
 
   // ---------- another year ----------
 
+  const HOME = MB.DEFAULT_YEAR.user;
+  const toTop = () => root.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+  const isHome = () => year.user === HOME && year.year === MB.DEFAULT_YEAR.year && year.total === MB.DEFAULT_YEAR.total;
+
+  /** Keeps the address in step with what is playing, so it can be copied or bookmarked. */
+  function address(user) {
+    const url = new URL(root.location.href);
+    url.search = ''; url.hash = '';
+    if (user) url.searchParams.set('user', user);
+    return url.href;
+  }
+  function setAddress(user) { try { root.history.replaceState(null, '', address(user)); } catch (e) { /* opened from disk */ } }
+
+  function goHome() {
+    mine = false; whole = false;
+    load(MB.readYear(MB.DEFAULT_YEAR));
+    setAddress('');
+    $('own-text').value = ''; $('own-error').textContent = '';
+    say(`Back to ${HOME}'s ${year.year}.`);
+    toTop();
+  }
+  $('back').addEventListener('click', () => { goHome(); crank.focus({ preventScroll: true }); });
+
+  const ask = $('ask');
+
+  /** The link needs a name, so it follows what is typed. */
+  function pointCalendar() {
+    const name = MB.cleanName($('ask-name').value);
+    const a = $('ask-calendar');
+    if (name) { a.href = MB.calendarAddress(name, MB.DEFAULT_YEAR.year); a.textContent = `open ${name}'s calendar`; } else { a.removeAttribute('href'); a.textContent = 'type your GitHub name above, then open your calendar here'; }
+  }
+  $('ask-name').addEventListener('input', pointCalendar);
+  $('add-private').addEventListener('click', (e) => openAsk(e, true));
+  $('ask-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    wake();
+    try {
+      if (file.size > 8e6) throw new MB.YearError('That file is over 8 MB. The saved calendar is about 300 KB.');
+      const next = MB.readSavedPage(await file.text(), MB.DEFAULT_YEAR.year);
+      if (!next.user) next.user = MB.cleanName($('ask-name').value);
+      whole = true; mine = true;
+      ask.close();
+      load(next);
+      setAddress('');
+      say(`Playing ${next.user ? `${next.user}'s` : 'your'} ${next.year}: ${plural(next.total, 'contribution')}.`);
+      toTop();
+      crank.focus({ preventScroll: true });
+      play();
+    } catch (err) {
+      if (!(err instanceof MB.YearError)) throw err;
+      $('ask-error').textContent = err.message; $('ask-error').scrollIntoView({ block: 'center' });
+    }
+    e.target.value = '';
+  });
+  function openAsk(event, priv = false) {
+    if (mode === 'play') stop();
+    $('yours').classList.remove('call');
+    $('ask-error').textContent = '';
+    $('ask-private').open = priv;
+    if (priv && year.user) $('ask-name').value = year.user;
+    pointCalendar();
+    ask.showModal();
+    if (priv) $('ask-private').querySelector('summary').focus(); else $('ask-name').select();
+  }
+  $('yours').addEventListener('click', (e) => openAsk(e));
+  $('yours-too').addEventListener('click', (e) => openAsk(e));
+  $('ask-close').addEventListener('click', () => ask.close());
+  ask.addEventListener('click', (e) => { if (e.target === ask) ask.close(); });
+
+  let asking = 0;
+  ask.addEventListener('close', () => { asking++; });
+  $('ask-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const go = $('ask-go');
+    if (go.disabled) return;
+    const turn = ++asking;
+    const label = go.textContent;
+    $('ask-error').textContent = '';
+    go.disabled = true; go.textContent = 'Punching the strip';
+    wake(); // the browser allows sound only from a press like this one
+    try {
+      const next = await MB.githubYear($('ask-name').value, MB.DEFAULT_YEAR.year);
+      if (turn !== asking) return; // closed while waiting
+      ask.close();
+      mine = true; whole = false;
+      load(next);
+      setAddress(next.user);
+      say(`Playing ${next.user}'s ${next.year}: ${plural(next.total, 'contribution')}.`);
+      toTop();
+      crank.focus({ preventScroll: true });
+      play();
+    } catch (err) {
+      if (!(err instanceof MB.YearError)) throw err;
+      if (turn === asking) { $('ask-error').textContent = err.message; $('ask-name').focus(); }
+    } finally { go.disabled = false; go.textContent = label; }
+  });
+
+  $('share').addEventListener('click', async () => {
+    const b = $('share');
+    const link = address(year.user);
+    try { await root.navigator.clipboard.writeText(link); b.textContent = 'Link copied'; } catch (e) { b.textContent = link; }
+    setTimeout(() => { b.textContent = 'Copy a link to this song'; }, 3000);
+  });
+
   function loadOwn(text) {
     const error = $('own-error');
     try {
       const y = MB.readYear(text);
+      mine = true; whole = true;
       load(y);
+      setAddress('');
       error.textContent = '';
-      $('own-reset').hidden = false;
       say(`Punched ${y.year}${y.user ? ` for ${y.user}` : ''}: ${plural(y.total, 'contribution')}.${y.filled ? ` ${plural(y.filled, 'day')} without a number count as zero.` : ''}`);
-      root.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      toTop();
       crank.focus({ preventScroll: true });
     } catch (e) {
       if (!(e instanceof MB.YearError)) throw e;
@@ -325,11 +445,6 @@
     if (file.size > 2e6) $('own-error').textContent = 'That file is over 2 MB. A year of daily counts is about 10 KB.';
     else loadOwn(await file.text());
     e.target.value = '';
-  });
-  $('own-reset').addEventListener('click', () => {
-    load(MB.readYear(MB.DEFAULT_YEAR));
-    $('own-reset').hidden = true; $('own-text').value = ''; $('own-error').textContent = '';
-    root.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
   });
 
   // ---------- words and pictures that depend on the year ----------
@@ -378,6 +493,17 @@
     $('seek').max = strip.days.length - 1;
     crank.setAttribute('aria-valuemax', strip.days.length);
     $('play').textContent = 'Play the year';
+    const home = isHome();
+    $('whose').hidden = home;
+    $('share').hidden = whole; // a loaded file exists only in this browser
+    $('add-private').hidden = whole || !mine;
+    $('whose-note').textContent = home ? '' : `${plural(year.total, 'contribution')}${whole ? ', from the file you loaded' : ', counting only what visitors to the profile can see'}.`;
+    $('whose-text').textContent = `You are listening to ${year.user ? `${year.user}'s ${year.year}` : `your own ${year.year}`}`;
+    $('source').textContent = ''; $('source').append(...(home ? homeSource : [year.user
+      ? `Counts come from the GitHub calendar of ${year.user}. Only contributions that visitors to that profile can see are included.`
+      : 'Counts come from the numbers you loaded. They stay in this browser.']));
+    if (whole && !home) $('source').textContent = 'Counts come from the file you loaded. It stays in this browser.';
+    $('yours').classList.remove('call');
     plan(); describe(); showSpeed();
     stage.setStrip(strip);
     show();
@@ -393,11 +519,23 @@
   calm.addEventListener('change', () => { shownDay = -1; show(); });
   root.addEventListener('pagehide', () => { if (mode === 'play') stop(); });
 
+  const homeSource = [...$('source').childNodes].map((n) => n.cloneNode(true));
+
   async function begin() {
     width = root.innerWidth;
     load(MB.readYear(MB.DEFAULT_YEAR));
     // A fork can put its own file in data/ and link to ?year=name-2026.
-    const name = new URLSearchParams(root.location.search).get('year');
+    const query = new URLSearchParams(root.location.search);
+    const user = query.get('user');
+    if (user) {
+      try {
+        load(await MB.githubYear(user, MB.DEFAULT_YEAR.year));
+      } catch (e) {
+        openAsk();
+        $('ask-name').value = MB.cleanName(user); $('ask-error').textContent = e.message;
+      }
+    }
+    const name = query.get('year');
     if (name && /^[\w-]{1,60}$/.test(name)) {
       try {
         const res = await fetch(`data/${name}.json`);
