@@ -43,11 +43,26 @@ The sound is synthesised. A music box tooth is a bar fixed at one end, so its ov
 
 ## Your own year
 
+Press **Hear your own year** on the box and type a GitHub name. The strip is punched and starts to play. Nobody signs in, and only contributions that visitors to that profile can see are counted. The address changes to `?user=your-name`, so the song can be shared as a link.
+
+GitHub's calendar can't be read from another website, so the page asks [github-contributions-api](https://github.com/grubersjoe/github-contributions-api), an open source service run by its author. It receives the name and nothing else from this page. If it is down, the script further down does the same job.
+
+### Private days
+
+GitHub shows private contributions only to the person who made them. "My work is mostly private" in the same box gives two ways to add them:
+
+1. Turn on "Private contributions" under "Contribution settings" on your GitHub profile. Visitors, and so this page, then see a number per day without repository names. Type your name as usual.
+2. Or keep them hidden. While signed in, open `https://github.com/users/your-name/contributions?from=2026-01-01&to=2026-12-31`, save the page from your browser, and choose the saved file. GitHub puts your private days in that page because you are signed in. The file is read in the tab and is not uploaded.
+
+There is no "Sign in with GitHub" button. That needs a server holding a secret, and this is a static page. It will never ask for a password or a token either.
+
+### From a script or your own numbers
+
 ```
 node scripts/fetch-year.mjs your-name 2026
 ```
 
-This needs Node 18 or later and no token. It writes `your-name-2026.json`, which you can load under "Play your own year". The page also accepts GitHub's GraphQL `contributionCalendar` response and plain lines like `2026-03-08,9`, so the counts can come from anything you log by day. Missing days count as zero. Nothing is uploaded.
+This needs Node 18 or later and no token. It writes `your-name-2026.json`, which you can load under "Play your own year". The page also accepts GitHub's GraphQL `contributionCalendar` response and plain lines like `2026-03-08,9`, so the counts can come from anything you log by day. Missing days count as zero. A file you load stays in your browser.
 
 To host someone's year, put the file in `data/` and link to `?year=your-name-2026`.
 
@@ -82,13 +97,14 @@ The numbers are from the `china30` and `china15` models in [lamusica](https://gi
 npm test
 ```
 
-39 tests with Node's own runner and no packages. They cover the input reader, the mapping rules on both combs, the schedule, the WAV and MIDI writers, and the size and hole positions of the PDF and SVG. One test renders the full year and fails on a bad sample, clipping, or sound in the August gap.
+44 tests with Node's own runner and no packages. They cover the input reader, the lookup by name, the saved calendar page, the mapping rules on both combs, the schedule, the WAV and MIDI writers, and the size and hole positions of the PDF and SVG. One test renders the full year and fails on a bad sample, clipping, or sound in the August gap.
 
 ## Limits
 
 - A strip can't show how hard a tooth is plucked, so busy days are longer and denser, not louder.
 - A year with high counts on most days gets long. 400 contributions every single day would take about ten minutes.
-- `fetch-year.mjs` reads the markup of GitHub's calendar and will need a fix if that changes. It is tested against a sample of that markup, not against the live site.
+- `fetch-year.mjs` and the saved page reader depend on the markup of GitHub's calendar and will need a fix if that changes. Their tests use a sample of that markup, not the live site.
+- "Hear your own year" depends on a service that someone else runs for free. When it fails, the page says so and offers the file route.
 - On an iPhone the ring/silent switch can mute the page.
 - Turning the handle backward rewinds without sound.
 

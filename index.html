@@ -56,6 +56,7 @@
         </svg>
         <div class="buttons">
           <button type="button" id="play" class="brass-button">Play the year</button>
+          <button type="button" id="yours" class="red-button" aria-haspopup="dialog">Hear your own year</button>
           <button type="button" id="rewind" class="plain-button">Back to 1 January</button>
         </div>
       </div>
@@ -63,6 +64,12 @@
   </section>
 
   <section class="whole" aria-label="Position and settings">
+    <div class="whose" id="whose" hidden>
+      <div><p id="whose-text"></p><p class="whose-note" id="whose-note"></p></div>
+      <div class="row"><button type="button" id="add-private">Add my private days</button>
+      <button type="button" id="share">Copy a link to this song</button>
+      <button type="button" id="back" class="line-button">Back to phluaan's 2026</button></div>
+    </div>
     <div class="overview">
       <canvas id="overview" aria-hidden="true"></canvas>
       <input type="range" id="seek" min="0" max="364" step="1" value="0" aria-label="Jump to a day">
@@ -125,9 +132,10 @@
     <h2>Play your own year</h2>
     <div class="columns">
       <div>
-        <p>A web page is not allowed to read GitHub's contribution calendar directly, so fetch yours with the script in the repository:</p>
-        <pre><code>node scripts/fetch-year.mjs your-name 2026</code></pre>
-        <p>Then choose the file it writes. Plain lines such as <code>2026-03-08,9</code> work too, so the year can come from anything you count by day. Nothing leaves your browser.</p>
+        <p>Every day you pushed something becomes a few notes, and every day you didn't is a gap. It may not be a pretty tune, but nobody else has it.</p>
+        <p class="lead-button"><button type="button" id="yours-too" class="red-button" aria-haspopup="dialog">Hear your own year</button></p>
+        <p>Type your GitHub name and it plays what visitors to your profile can see. If most of your work is private, there is a way to add those days too, and nobody has to sign in here.</p>
+        <p>Not on GitHub? Load any year you have counted by day: runs, pages read, cups of coffee. Plain lines such as <code>2026-03-08,9</code> are enough, and a file you load here stays in your browser.</p>
       </div>
       <form id="own" novalidate>
         <label for="own-file">Choose a file</label>
@@ -136,19 +144,46 @@
         <textarea id="own-text" rows="6" spellcheck="false" placeholder="2026-03-08,9"></textarea>
         <p id="own-error" role="alert"></p>
         <div class="row"><button type="submit">Punch this year</button>
-        <button type="button" id="own-reset" hidden>Go back to phluaan's 2026</button></div>
+        </div>
       </form>
     </div>
   </section>
 </main>
 
 <footer>
-  <p>Counts come from the GitHub calendar of <a href="https://github.com/phluaan">phluaan</a>, read while signed in on 1 January 2027. Visitors to that profile see 236 contributions. The other 1,615 were made in private repositories and appear here only as a number per day.</p>
+  <p id="source">Counts come from the GitHub calendar of <a href="https://github.com/phluaan">phluaan</a>, read while signed in on 1 January 2027. Visitors to that profile see 236 contributions. The other 1,615 were made in private repositories and appear here only as a number per day.</p>
   <p><a href="https://github.com/phluaan/music-box-2026">Source code and notes on the strip measurements</a></p>
 </footer>
 
+<dialog id="ask" aria-labelledby="ask-title">
+  <form id="ask-form" method="dialog" novalidate>
+    <h2 id="ask-title">What did your 2026 sound like?</h2>
+    <label for="ask-name">Your GitHub name</label>
+    <input type="text" id="ask-name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" placeholder="ada-lovelace" aria-describedby="ask-help ask-error">
+    <p id="ask-error" role="alert"></p>
+    <div class="row"><button type="submit" id="ask-go" class="red-button">Punch and play my year</button>
+    <button type="button" id="ask-close" class="line-button">Not now</button></div>
+    <details id="ask-private">
+      <summary>My work is mostly private</summary>
+      <p>GitHub shows private days only to you, so there are two ways to hear them.</p>
+      <h3>Show the counts on your profile</h3>
+      <p>On your GitHub profile, open "Contribution settings" above the calendar and choose "Private contributions". Visitors then see a number per day, never the repository. Type your name above and play. It can take a while to arrive, and you can switch it off afterwards.</p>
+      <h3>Keep them to yourself</h3>
+      <ol>
+        <li>On a computer, <a id="ask-calendar" href="https://github.com" target="_blank" rel="noopener">open my calendar</a> while you are signed in to GitHub. It looks plain, but every day is in it.</li>
+        <li>Save that page with Ctrl+S, or Cmd+S on a Mac.</li>
+        <li><label for="ask-file">Choose the saved page</label>
+          <input type="file" id="ask-file" accept=".html,.htm,.mhtml,.mht,text/html"></li>
+      </ol>
+      <p>The file is read in this tab and sent nowhere.</p>
+    </details>
+    <p id="ask-help">No sign-in. Your name is sent to an <a href="https://github.com/grubersjoe/github-contributions-api" target="_blank" rel="noopener">open source service</a> that reads your public GitHub calendar. This page stores nothing.</p>
+  </form>
+</dialog>
+
 <script src="js/boxes.js"></script>
 <script src="js/year.js"></script>
+<script src="js/github.js"></script>
 <script src="js/mapping.js"></script>
 <script src="js/synth.js"></script>
 <script src="js/files.js"></script>
