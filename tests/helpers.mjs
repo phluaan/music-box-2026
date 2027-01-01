@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import '../js/boxes.js';
 import '../js/year.js';
+import '../js/github.js';
 import '../js/mapping.js';
 import '../js/synth.js';
 import '../js/files.js';
